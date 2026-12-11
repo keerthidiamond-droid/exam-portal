@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamPrep Portal — Web Notes & Mock Tests</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1e293b; }
+    header { background: #0f172a; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    .tabs { display: flex; gap: 8px; }
+    .tabs button { background: #1e293b; color: #cbd5e1; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tabs button.active { background: #2563eb; color: #fff; }
+    .container { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+    .hidden { display: none; }
+    .option { display: block; width: 100%; text-align: left; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; font-size: 0.95rem; }
+    .option.selected { border-color: #2563eb; background: #eff6ff; font-weight: 600; }
+    .option.correct { border-color: #16a34a; background: #dcfce7; }
+    .option.wrong { border-color: #dc2626; background: #fee2e2; }
+    .palette { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pal-btn { width: 36px; height: 36px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 600; }
+    .pal-btn.answered { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .pal-btn.current { outline: 2px solid #2563eb; }
+    .controls { display: flex; justify-content: space-between; margin-top: 16px; gap: 10px; }
+    .btn { padding: 10px 16px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .timer { font-weight: 700; color: #dc2626; background: #fee2e2; padding: 4px 10px; border-radius: 6px; }
+    .note-item { border-bottom: 1px solid #e2e8f0; padding: 12px 0; }
+    .note-item:last-child { border-bottom: none; }
+    .badge { display: inline-block; background: #e0e7ff; color: #1d4ed8; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>ExamPrep Portal</h1>
+  <div class="tabs">
+    <button id="tab-notes" class="active" onclick="switchTab('notes')">Web Notes</button>
+    <button id="tab-test" onclick="switchTab('test')">Mock Test</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- WEB NOTES SECTION -->
+  <div id="view-notes" class="card">
+    <h2>Study Web Notes</h2>
+    <div id="notes-list"></div>
+  </div>
+
+  <!-- MOCK TEST SECTION -->
+  <div id="view-test" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="margin:0;">General Studies Mock Test</h2>
+      <span class="timer" id="timer">05:00</span>
+    </div>
+    <div class="palette" id="palette"></div>
+    <div id="question-box"></div>
+    <div class="controls">
+      <button class="btn" onclick="prevQ()">Previous</button>
+      <button class="btn btn-primary" onclick="nextQ()">Save & Next</button>
+      <button class="btn btn-danger" onclick="submitTest()">Submit Test</button>
+    </div>
+    <div id="result-box" class="hidden" style="margin-top:20px; padding-top:16px; border-top:2px solid #e2e8f0;"></div>
+  </div>
+</div>
+
+<script>
+  // 1. ADD YOUR WEB NOTES HERE
+  const webNotes = [
+    {
+      exam: "TNPSC / UPSC Polity",
+      title: "Fundamental Rights (Articles 12–35)",
+      content: "Part III of the Indian Constitution guarantees six Fundamental Rights. Article 32 (Right to Constitutional Remedies) was termed the 'Heart and Soul' of the Constitution by Dr. B.R. Ambedkar."
+    },
+    {
+      exam: "SSC / RRB General Science",
+      title: "SI Units Quick Revision",
+      content: "Force: Newton (N) | Pressure: Pascal (Pa) | Power: Watt (W) | Frequency: Hertz (Hz) | Electric Charge: Coulomb (C)."
+    }
+  ];
+
+  // 2. ADD YOUR MOCK TEST QUESTIONS HERE (answer: 0=A, 1=B, 2=C, 3=D)
+  const questions = [
+    {
+      q: "Which Article of the Indian Constitution abolishes Untouchability?",
+      options: ["Article 15", "Article 16", "Article 17", "Article 18"],
+      answer: 2,
+      explanation: "Article 17 abolishes 'Untouchability' and forbids its practice in any form."
+    },
+    {
+      q: "What is the SI unit of electrical resistance?",
+      options: ["Volt", "Ohm", "Ampere", "Joule"],
+      answer: 1,
+      explanation: "Ohm (Ω) is the SI derived unit of electrical resistance."
+    },
+    {
+      q: "Who founded the Atmiya Sabha in 1815?",
+      options: ["Swami Vivekananda", "Dayananda Saraswati", "Raja Ram Mohan Roy", "Ishwar Chandra Vidyasagar"],
+      answer: 2,
+      explanation: "Raja Ram Mohan Roy established the Atmiya Sabha in Calcutta in 1815."
+    }
+  ];
+
+  // RENDER NOTES
+  const notesList = document.getElementById("notes-list");
+  webNotes.forEach(n => {
+    notesList.innerHTML += `
+      <div class="note-item">
+        <span class="badge">${n.exam}</span>
+        <h3 style="margin:6px 0;">${n.title}</h3>
+        <p style="margin:0; line-height:1.6;">${n.content}</p>
+      </div>`;
+  });
+
+  // TEST ENGINE
+  let current = 0;
+  let userAnswers = new Array(questions.length).fill(null);
+  let submitted = false;
+  let secondsLeft = 300; // 5 minutes
+
+  function switchTab(tab) {
+    document.getElementById("view-notes").classList.toggle("hidden", tab !== "notes");
+    document.getElementById("view-test").classList.toggle("hidden", tab !== "test");
+    document.getElementById("tab-notes").classList.toggle("active", tab === "notes");
+    document.getElementById("tab-test").classList.toggle("active", tab === "test");
+  }
+
+  function renderPalette() {
+    const pal = document.getElementById("palette");
+    pal.innerHTML = "";
+    questions.forEach((_, i) => {
+      const btn = document.createElement("button");
+      btn.textContent = i + 1;
+      btn.className = "pal-btn" + (userAnswers[i] !== null ? " answered" : "") + (i === current ? " current" : "");
+      btn.onclick = () => { current = i; renderQuestion(); };
+      pal.appendChild(btn);
+    });
+  }
+
+  function renderQuestion() {
+    renderPalette();
+    const item = questions[current];
+    let html = `<h3>Q${current + 1}. ${item.q}</h3>`;
+    item.options.forEach((opt, idx) => {
+      let cls = "option";
+      if (!submitted && userAnswers[current] === idx) cls += " selected";
+      if (submitted) {
+        if (idx === item.answer) cls += " correct";
+        else if (userAnswers[current] === idx) cls += " wrong";
+      }
+      html += `<button class="${cls}" onclick="selectOpt(${idx})">${String.fromCharCode(65 + idx)}. ${opt}</button>`;
+    });
+    if (submitted) {
+      html += `<p style="background:#f8fafc; padding:10px; border-left:4px solid #2563eb;"><strong>Explanation:</strong> ${item.explanation}</p>`;
+    }
+    document.getElementById("question-box").innerHTML = html;
+  }
+
+  function selectOpt(idx) {
+    if (submitted) return;
+    userAnswers[current] = idx;
+    renderQuestion();
+  }
+
+  function nextQ() { if (current < questions.length - 1) { current++; renderQuestion(); } }
+  function prevQ() { if (current > 0) { current--; renderQuestion(); } }
+
+  function submitTest() {
+    if (submitted) return;
+    submitted = true;
+    let score = 0, correct = 0, wrong = 0;
+    questions.forEach((q, i) => {
+      if (userAnswers[i] === q.answer) { score += 1; correct++; }
+      else if (userAnswers[i] !== null) { score -= 0.25; wrong++; }
+    });
+    const res = document.getElementById("result-box");
+    res.classList.remove("hidden");
+    res.innerHTML = `<h3>Scorecard</h3>
+      <p><strong>Total Score:</strong> ${score} / ${questions.length} (with -0.25 negative marking)</p>
+      <p>Correct: ${correct} | Wrong: ${wrong} | Unattempted: ${questions.length - correct - wrong}</p>`;
+    renderQuestion();
+  }
+
+  setInterval(() => {
+    if (submitted || document.getElementById("view-test").classList.contains("hidden")) return;
+    secondsLeft--;
+    const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+    const s = String(secondsLeft % 60).padStart(2, "0");
+    document.getElementById("timer").textContent = `${m}:${s}`;
+    if (secondsLeft <= 0) submitTest();
+  }, 1000);
+
+  renderQuestion();
+</script>
+</body>
+</html>
